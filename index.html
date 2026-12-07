@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>円順列ラボ ― まるいテーブルの座り方</title>
+<meta name="description" content="丸いテーブルに人を座らせるアニメーションで、円順列 (n−1)! と数珠順列を体感できるシミュレーター。回す・固定する・ひっくり返す操作で「回転すると同じ座り方は1つに数える」ことが分かります。">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="円順列ラボ ― まるいテーブルの座り方">
+<meta property="og:description" content="回す・固定する・ひっくり返す。円順列と数珠順列を体感できるシミュレーター。">
+<meta property="og:image" content="og-image.png">
+<meta property="og:type" content="website">
+<style>
+  :root{ --ink:#2b2118; --bg:#fdf6ea; --card:#fffdf6; --brand:#b3541e; --brand2:#d98a3d; --accent:#2e7d4f; --line:#e3d3b8; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{ font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); font-size:17px; line-height:1.55; }
+  .math{ font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-style:italic; }
+  header.top{ display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:#7a3b12; color:#fff; }
+  header.top .t{ font-weight:800; font-size:17px; }
+  header.top button{ background:rgba(255,255,255,.16); color:#fff; border:1.5px solid rgba(255,255,255,.5); border-radius:9px; padding:7px 12px; font-size:15px; font-weight:700; }
+  main{ max-width:640px; margin:0 auto; padding:14px 12px 40px; }
+  .screen{ display:none; }
+  .screen.on{ display:block; }
+  .card{ background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:16px; margin:0 0 14px; box-shadow:0 2px 8px rgba(120,80,20,.06); }
+  h2{ font-size:21px; margin:2px 0 10px; }
+  .btn{ display:inline-block; background:var(--brand); color:#fff; border:none; border-radius:12px; padding:13px 20px; font-size:18px; font-weight:800; cursor:pointer; margin:4px 4px 4px 0; }
+  .btn.sub{ background:#fff; color:var(--brand); border:2px solid var(--brand2); }
+  .btn.on{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .btn:disabled{ opacity:.45; }
+  .btn.sm{ padding:9px 14px; font-size:16px; }
+  .row{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .small{ font-size:14px; color:#6b5b45; }
+  /* title screen */
+  #scr-title{ text-align:center; padding-top:8px; }
+  #scr-title .big{ font-size:34px; font-weight:900; letter-spacing:.02em; margin:10px 0 2px; color:#7a3b12; }
+  #scr-title .sub{ font-size:18px; font-weight:700; color:var(--brand); }
+  #scr-title .q{ font-size:19px; font-weight:700; margin:14px 0; }
+  .spin{ animation:spin 26s linear infinite; transform-origin:200px 200px; }
+  @keyframes spin{ from{ transform:rotate(0deg);} to{ transform:rotate(360deg);} }
+  /* table */
+  #tableWrap{ position:relative; width:100%; max-width:430px; margin:0 auto; touch-action:none; }
+  #tableSvg{ width:100%; height:auto; display:block; }
+  .stamp{ position:absolute; top:8px; right:8px; background:#fff; border:3px solid #b0483e; color:#b0483e; font-weight:900; font-size:16px; padding:6px 10px; border-radius:10px; transform:rotate(6deg); opacity:0; transition:opacity .25s; pointer-events:none; text-align:center; }
+  .stamp.show{ opacity:1; }
+  .counts{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .count{ background:#fdf3e0; border:1.5px solid var(--brand2); border-radius:12px; padding:10px 6px; text-align:center; }
+  .count .v{ font-size:27px; font-weight:900; color:#7a3b12; }
+  .count .l{ font-size:13.5px; font-weight:700; }
+  .nbtns .btn{ min-width:52px; }
+  .explain{ background:#eef6f0; border:1.5px solid var(--accent); border-radius:12px; padding:10px 12px; font-size:16px; }
+  /* enumerate */
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
+  .mini{ background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:6px 4px 4px; text-align:center; }
+  .mini .seq{ font-size:12.5px; font-weight:700; color:#6b5b45; }
+  .pair{ display:flex; align-items:center; justify-content:center; gap:2px; }
+  .pair .eq{ font-weight:900; color:#b0483e; font-size:15px; }
+  /* compare bars */
+  .bar{ height:30px; border-radius:8px; background:var(--brand2); min-width:26px; }
+  .bar.c{ background:var(--accent); }
+  .barwrap{ display:flex; align-items:center; gap:8px; margin:6px 0; }
+  .barwrap .bv{ font-weight:900; font-size:19px; }
+  /* quiz */
+  .choice{ display:block; width:100%; text-align:left; margin:6px 0; }
+  .choice.good{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .choice.bad{ background:#b0483e; color:#fff; border-color:#b0483e; }
+  footer{ text-align:center; color:#6b5b45; font-size:13px; padding:0 12px 26px; }
+  nav.tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:0 0 14px; }
+  nav.tabs .btn{ flex:1; min-width:100px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="t">円順列ラボ</div>
+  <button id="soundBtn" onclick="toggleSound()">🔔 音 オン</button>
+</header>
+<main>
+  <!-- title -->
+  <section id="scr-title" class="screen on">
+    <div id="titleArt"></div>
+    <div class="big">円順列ラボ</div>
+    <div class="sub">― まるいテーブルの座り方 ―</div>
+    <p class="q">まんまるに座ると、並び方は何通り？<br>回してみると、あら不思議。</p>
+    <button class="btn" style="font-size:21px;padding:16px 34px" onclick="startApp()">▶ はじめる</button>
+    <p class="small">数学の絵本「円順列」の話とセットのシミュレーターです。</p>
+  </section>
+
+  <!-- play -->
+  <section id="scr-play" class="screen">
+    <nav class="tabs">
+      <button class="btn on" onclick="show('play')">あそぶ</button>
+      <button class="btn sub" onclick="show('compare')">くらべる</button>
+      <button class="btn sub" onclick="show('enum')">ぜんぶ数える</button>
+      <button class="btn sub" onclick="show('quiz')">クイズ</button>
+    </nav>
+    <div class="card">
+      <div class="row nbtns" id="nBtns" style="justify-content:center"></div>
+      <div id="tableWrap">
+        <div id="tableBox"></div>
+        <div class="stamp" id="stamp">回しても<br>同じ座り方</div>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:6px">
+        <button class="btn" onclick="shuffleSeats()">🔀 シャッフル</button>
+        <button class="btn" id="rotBtn" onclick="rotateOnce()">🔄 回す</button>
+        <button class="btn sub" id="fixBtn" onclick="toggleFix()">📌 1人を固定</button>
+        <button class="btn sub" onclick="flipTable()">🪞 ひっくり返す</button>
+      </div>
+      <p class="small" style="text-align:center">テーブルは指でなぞって回すこともできます。</p>
+      <div class="explain" id="explain"></div>
+    </div>
+    <div class="card">
+      <h2>座り方の数</h2>
+      <div class="counts">
+        <div class="count"><div class="l">1列に並ぶと<br><span class="math">n!</span></div><div class="v" id="cLinear">120</div><div class="l">通り</div></div>
+        <div class="count"><div class="l">まるく座ると<br><span class="math">(n−1)!</span></div><div class="v" id="cCircle">24</div><div class="l">通り</div></div>
+        <div class="count"><div class="l">数珠にすると<br><span class="math">(n−1)!/2</span></div><div class="v" id="cNecklace">12</div><div class="l">通り</div></div>
+      </div>
+      <p class="small">回転して重なる座り方は1つに数えるのが円順列。裏返して重なるものまで同じと数えるのが数珠順列です。</p>
+    </div>
+  </section>
+
+  <!-- compare -->
+  <section id="scr-compare" class="screen">
+    <nav class="tabs">
+      <button class="btn sub" onclick="show('play')">あそぶ</button>
+      <button class="btn on" onclick="show('compare')">くらべる</button>
+      <button class="btn sub" onclick="show('enum')">ぜんぶ数える</button>
+      <button class="btn sub" onclick="show('quiz')">クイズ</button>
+    </nav>
+    <div class="card">
+      <h2>1列と、まるいのを比べる</h2>
+      <div id="cmpArt"></div>
+      <div class="barwrap"><span style="width:86px" class="small">1列 <span class="math">n!</span></span><div class="bar" id="barL"></div><span class="bv" id="bvL"></span></div>
+      <div class="barwrap"><span style="width:86px" class="small">円 <span class="math">(n−1)!</span></span><div class="bar c" id="barC"></div><span class="bv" id="bvC"></span></div>
+      <p class="small">棒の長さは、数の大きさの目安です（対数で縮めています）。</p>
+      <div class="explain" id="cmpExplain"></div>
+    </div>
+  </section>
+
+  <!-- enumerate -->
+  <section id="scr-enum" class="screen">
+    <nav class="tabs">
+      <button class="btn sub" onclick="show('play')">あそぶ</button>
+      <button class="btn sub" onclick="show('compare')">くらべる</button>
+      <button class="btn on" onclick="show('enum')">ぜんぶ数える</button>
+      <button class="btn sub" onclick="show('quiz')">クイズ</button>
+    </nav>
+    <div class="card">
+      <h2>ぜんぶ数える</h2>
+      <div class="row">
+        <span class="small" style="font-weight:700">人数</span>
+        <span id="enumN"></span>
+        <span class="small" style="font-weight:700;margin-left:8px">数え方</span>
+        <button class="btn sm" id="enumModeC" onclick="setEnumMode(false)">円順列</button>
+        <button class="btn sub sm" id="enumModeN" onclick="setEnumMode(true)">数珠順列</button>
+      </div>
+      <p id="enumCount" style="font-weight:800;font-size:19px"></p>
+      <div class="grid" id="enumGrid"></div>
+      <p class="small">1番の人を上に固定して、時計回りに読んだ並びを下に書きました。残りの人の並べ方そのものが、座り方の数になっています。</p>
+    </div>
+    <div class="card">
+      <h2>条件つきの座り方</h2>
+      <div id="condBox"></div>
+      <p class="small">条件つきの座り方は、数学の絵本の深掘り版でも扱います。</p>
+    </div>
+  </section>
+
+  <!-- quiz -->
+  <section id="scr-quiz" class="screen">
+    <nav class="tabs">
+      <button class="btn sub" onclick="show('play')">あそぶ</button>
+      <button class="btn sub" onclick="show('compare')">くらべる</button>
+      <button class="btn sub" onclick="show('enum')">ぜんぶ数える</button>
+      <button class="btn on" onclick="show('quiz')">クイズ</button>
+    </nav>
+    <div class="card" id="quizBox"></div>
+  </section>
+</main>
+<footer>円順列ラボ ― まるいテーブルの座り方</footer>
+
+<script>
+"use strict";
+/* ================= math (verified) ================= */
+const FACT=[1,1,2,6,24,120,720,5040,40320,362880];
+function counts(n){ return { linear: FACT[n], circle: FACT[n-1], necklace: FACT[n-1]/2 }; }
+function perms(arr){
+  if(arr.length<=1) return [arr.slice()];
+  const out=[];
+  arr.forEach((v,i)=>{ const rest=arr.slice(0,i).concat(arr.slice(i+1)); perms(rest).forEach(p=>out.push([v].concat(p))); });
+  return out;
+}
+function arrangementsList(n, necklace){
+  const rest=[]; for(let i=1;i<n;i++) rest.push(i);
+  const out=[]; const seen=new Set();
+  for(const p of perms(rest)){
+    const a=[0].concat(p);
+    if(necklace){
+      const mirror=[0].concat(p.slice().reverse());
+      const key=[a.join(","), mirror.join(",")].sort()[0];
+      if(seen.has(key)) continue;
+      seen.add(key); out.push({a, mirror});
+    } else out.push({a});
+  }
+  return out;
+}
+/* ================= state ================= */
+const COLORS=[["#e4572e","#fff"],["#2e86ab","#fff"],["#f2b134","#3a2a00"],["#6ab04c","#fff"],["#9b5de5","#fff"],["#ef476f","#fff"],["#118ab2","#fff"],["#8ac926","#2b2118"]];
+let S={ n:5, order:[0,1,2,3,4], fixed:false, rotCount:0, enumN:4, necklace:false, sound:true };
+function resetOrder(){ S.order=[]; for(let i=0;i<S.n;i++) S.order.push(i); S.rotCount=0; }
+/* ================= audio (proven audible band) ================= */
+let AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==="suspended") AC.resume(); return AC; }
+function tone(freq, t0, dur, type, vol){
+  if(!S.sound) return; const c=ac(); if(!c) return;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type||"triangle"; o.frequency.value=freq;
+  const st=c.currentTime+t0;
+  g.gain.setValueAtTime(0.0001, st);
+  g.gain.exponentialRampToValueAtTime(vol||0.22, st+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, st+dur);
+  o.connect(g); g.connect(c.destination); o.start(st); o.stop(st+dur+0.05);
+}
+function pop(i){ tone(1250*Math.pow(2, Math.min(i,10)/12), 0, 0.14, "triangle", 0.25); }
+function sndRotate(){ tone(900,0,0.10,"sine",0.15); tone(1180,0.07,0.10,"sine",0.15); tone(1480,0.14,0.14,"sine",0.16); }
+function sndFlip(){ tone(1600,0,0.10,"sine",0.15); tone(1250,0.07,0.10,"sine",0.15); tone(950,0.14,0.16,"sine",0.16); }
+function sndFanfare(){ [1318,1568,2093].forEach((f,i)=>tone(f, i*0.11, 0.24, "triangle", 0.24)); }
+function sndGood(){ tone(1568,0,0.16,"triangle",0.24); tone(2093,0.10,0.22,"triangle",0.22); }
+function sndBad(){ tone(620,0,0.20,"sine",0.18); }
+function toggleSound(){ S.sound=!S.sound; document.getElementById("soundBtn").textContent= S.sound? "🔔 音 オン":"🔕 音 オフ"; if(S.sound) pop(3); }
+/* ================= screens ================= */
+function show(name){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  document.getElementById("scr-"+name).classList.add("on");
+  window.scrollTo(0,0);
+  if(name==="compare") renderCompare();
+  if(name==="enum") renderEnum();
+  if(name==="quiz") startQuiz();
+}
+function startApp(){ pop(2); show("play"); }
+/* ================= table rendering ================= */
+const CX=200, CY=200, RSEAT=148, RTABLE=104;
+let rotOff=0, flipScale=1;
+function seatAngle(i){ return -Math.PI/2 + (i+rotOff)*2*Math.PI/S.n; }
+function personXY(i){ const a=seatAngle(i); return [CX+RSEAT*Math.cos(a)*flipScale, CY+RSEAT*Math.sin(a)]; }
+function personSVG(pid, x, y, scale){
+  const [bg, fg]=COLORS[pid%COLORS.length];
+  const pin= (S.fixed && pid===0)? `<text x="0" y="-34" font-size="19" text-anchor="middle">📌</text>`:"";
+  return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scale||1})">
+    <circle r="25" fill="${bg}" stroke="#fff" stroke-width="3"/>
+    <circle cy="-7" r="7.5" fill="${fg}"/><path d="M -11 16 A 12 10 0 0 1 11 16 Z" fill="${fg}"/>
+    <text y="44" font-size="16" font-weight="800" text-anchor="middle" fill="#2b2118">${pid+1}</text>${pin}</g>`;
+}
+function tableSVG(spinCls){
+  let g=`<svg id="tableSvg" viewBox="0 0 400 400" role="img" aria-label="まるいテーブル">`;
+  g+=`<circle cx="${CX}" cy="${CY}" r="${RTABLE}" fill="#c98d4e" stroke="#8a5a24" stroke-width="4"/>`;
+  g+=`<circle cx="${CX}" cy="${CY}" r="${RTABLE-16}" fill="#e0aa63"/>`;
+  g+=`<text x="${CX}" y="${CY+6}" font-size="17" font-weight="800" text-anchor="middle" fill="#7a4a16">まるいテーブル</text>`;
+  g+=`<g class="${spinCls||""} peopleG">`;
+  for(let seat=0; seat<S.n; seat++){ const [x,y]=personXY(seat); g+=personSVG(S.order[seat], x, y, 1); }
+  g+="</g></svg>";
+  return g;
+}
+function renderTable(){ document.getElementById("tableBox").innerHTML=tableSVG(""); }
+function renderTitleArt(){ document.getElementById("titleArt").innerHTML=tableSVG("spin"); }
+function renderCounts(){
+  const c=counts(S.n);
+  document.getElementById("cLinear").textContent=c.linear.toLocaleString();
+  document.getElementById("cCircle").textContent=c.circle.toLocaleString();
+  document.getElementById("cNecklace").textContent=c.necklace.toLocaleString();
+}
+function renderExplain(){
+  const el=document.getElementById("explain");
+  if(S.fixed){
+    el.innerHTML=`📌 <b>1番の人を固定しています。</b> 場所が1つ決まると、あとは残り <span class="math">${S.n-1}</span> 人の並べ方だけです。それは <span class="math">${S.n-1}!</span> ＝ <b>${FACT[S.n-1].toLocaleString()} 通り</b>。円順列の公式 <span class="math">(n−1)!</span> は、こうして生まれます。`;
+  } else {
+    el.innerHTML=`🔄 <b>${S.rotCount} 回</b>回しました。テーブルを回しても、右隣・左隣の関係は変わりません。だから回転で重なる座り方は、<b>全部で1つ</b>に数えます。`;
+  }
+}
+function renderNBtns(){
+  const box=document.getElementById("nBtns");
+  let h=`<span class="small" style="font-weight:700">人数</span>`;
+  for(let n=3;n<=8;n++) h+=`<button class="btn sm ${n===S.n?"":"sub"}" onclick="setN(${n})">${n}人</button>`;
+  document.getElementById("nBtns").innerHTML=h;
+}
+function renderAll(){ renderNBtns(); renderTable(); renderCounts(); renderExplain(); }
+function setN(n){ S.n=n; S.fixed=false; document.getElementById("fixBtn").classList.remove("on"); document.getElementById("fixBtn").textContent="📌 1人を固定"; resetOrder(); renderAll(); pop(1); }
+/* ================= actions ================= */
+function showStamp(text){
+  const st=document.getElementById("stamp");
+  st.innerHTML=text; st.classList.add("show");
+  clearTimeout(showStamp._t); showStamp._t=setTimeout(()=>st.classList.remove("show"), 1900);
+}
+function shuffleSeats(){
+  const a=S.order.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  if(a.every((v,i)=>v===S.order[i])) [a[0],a[1]]=[a[1],a[0]];
+  S.order=a; S.rotCount=0;
+  renderTable(); renderExplain();
+  const g=document.querySelector("#tableBox .peopleG");
+  if(g){ const kids=[...g.children];
+    kids.forEach((el,i)=>{ el.style.transformOrigin="0 0"; el.animate([{transform:"scale(0.2)",opacity:0.2},{transform:"scale(1.12)",opacity:1,offset:0.7},{transform:"scale(1)",opacity:1}],{duration:330,delay:i*95,easing:"ease-out"}); setTimeout(()=>pop(i), i*95+200); });
+  }
+}
+function applyRotation(k){
+  const n=S.n; k=((k%n)+n)%n;
+  if(k===0) return;
+  const no=new Array(n);
+  for(let i=0;i<n;i++) no[i]=S.order[((i-k)%n+n)%n];
+  S.order=no;
+}
+function animateRotOffTo(to, done){
+  const t0=performance.now(), dur=380, from=rotOff;
+  function fr(t){ const p=Math.min(1,(t-t0)/dur); const e=1-Math.pow(1-p,3); rotOff=from+(to-from)*e; renderTable(); if(p<1) requestAnimationFrame(fr); else if(done) done(); }
+  requestAnimationFrame(fr);
+}
+function rotateOnce(){
+  if(S.fixed){ showStamp("固定中は<br>回せません"); sndBad(); return; }
+  sndRotate();
+  animateRotOffTo(rotOff+1, ()=>{ applyRotation(1); rotOff=0; renderTable(); S.rotCount++; renderExplain(); showStamp("回しても<br>同じ座り方"); });
+}
+function toggleFix(){
+  S.fixed=!S.fixed;
+  const b=document.getElementById("fixBtn");
+  b.classList.toggle("on", S.fixed);
+  b.textContent= S.fixed? "📌 固定を外す":"📌 1人を固定";
+  if(S.fixed){ const idx=S.order.indexOf(0); if(idx!==0){ applyRotation(-idx); } }
+  rotOff=0; renderTable(); renderExplain(); pop(S.fixed?5:2);
+}
+function flipTable(){
+  sndFlip();
+  const t0=performance.now(), dur=560;
+  function fr(t){ const p=Math.min(1,(t-t0)/dur); flipScale=Math.cos(Math.PI*p);
+    if(p>=0.5 && !fr.swapped){ fr.swapped=true; const o=S.order; S.order=[o[0]].concat(o.slice(1).reverse()); }
+    renderTable();
+    if(p<1) requestAnimationFrame(fr); else { flipScale=1; renderTable(); showStamp("裏返しても<br>同じ（数珠）"); } }
+  fr.swapped=false; requestAnimationFrame(fr);
+}
+/* drag to rotate (handlers on window) */
+(function(){
+  let drag=null;
+  function angleOf(e){ const r=document.getElementById("tableWrap").getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2; return Math.atan2(e.clientY-cy, e.clientX-cx); }
+  document.addEventListener("pointerdown", e=>{
+    const wrap=document.getElementById("tableWrap");
+    if(!wrap || !document.getElementById("scr-play").classList.contains("on")) return;
+    if(!wrap.contains(e.target)) return;
+    if(S.fixed) return;
+    drag={ a0:angleOf(e), rot0:rotOff };
+  });
+  window.addEventListener("pointermove", e=>{
+    if(!drag) return;
+    let d=angleOf(e)-drag.a0;
+    while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI;
+    rotOff=drag.rot0 + d/(2*Math.PI/S.n);
+    renderTable();
+  });
+  window.addEventListener("pointerup", ()=>{
+    if(!drag) return; drag=null;
+    const k=Math.round(rotOff);
+    animateRotOffTo(k, ()=>{ applyRotation(k); rotOff=0; renderTable(); if(k!==0){ S.rotCount+=Math.abs(k); renderExplain(); showStamp("回しても<br>同じ座り方"); sndRotate(); } });
+  });
+})();
+/* ================= compare ================= */
+function miniPeople(order, round){
+  const n=order.length; let g="";
+  if(round){ for(let i=0;i<n;i++){ const a=-Math.PI/2+i*2*Math.PI/n; const x=100+62*Math.cos(a), y=86+62*Math.sin(a); const [bg,fg]=COLORS[order[i]%COLORS.length];
+    g+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="15" fill="${bg}" stroke="#fff" stroke-width="2.5"/><text y="5" font-size="13" font-weight="800" text-anchor="middle" fill="${fg}">${order[i]+1}</text></g>`; }
+    return `<svg viewBox="0 0 200 172" style="width:47%"><circle cx="100" cy="86" r="42" fill="#c98d4e"/><text x="100" y="91" font-size="11" font-weight="800" text-anchor="middle" fill="#7a4a16">テーブル</text>${g}</svg>`;
+  }
+  for(let i=0;i<n;i++){ const x=22+i*(156/Math.max(1,n-1||1)); const [bg,fg]=COLORS[order[i]%COLORS.length];
+    g+=`<g transform="translate(${x.toFixed(1)},86)"><circle r="15" fill="${bg}" stroke="#fff" stroke-width="2.5"/><text y="5" font-size="13" font-weight="800" text-anchor="middle" fill="${fg}">${order[i]+1}</text></g>`; }
+  return `<svg viewBox="0 0 200 172" style="width:47%"><rect x="6" y="112" width="188" height="12" rx="5" fill="#8a5a24"/><text x="100" y="150" font-size="12" font-weight="800" text-anchor="middle" fill="#6b5b45">ベンチ（1列）</text>${g}</svg>`;
+}
+function renderCompare(){
+  document.getElementById("cmpArt").innerHTML=`<div style="display:flex;justify-content:space-between;gap:6px">${miniPeople(S.order,false)}${miniPeople(S.order,true)}</div>`;
+  const c=counts(S.n), max=Math.log10(FACT[8]);
+  document.getElementById("barL").style.width=(Math.log10(c.linear)/max*62)+"%";
+  document.getElementById("barC").style.width=(Math.log10(c.circle)/max*62)+"%";
+  document.getElementById("bvL").textContent=c.linear.toLocaleString()+"通り";
+  document.getElementById("bvC").textContent=c.circle.toLocaleString()+"通り";
+  document.getElementById("cmpExplain").innerHTML=`1列の並び方 <span class="math">n!</span> のうち、円では回転で重なる <span class="math">n</span> 通りずつが1つにまとまります。だから円順列は <span class="math">n! ÷ n = (n−1)!</span>。<b>${S.n} 人では ${S.n} 倍の違い</b>（${c.linear.toLocaleString()} 通り → ${c.circle.toLocaleString()} 通り）です。`;
+}
+/* ================= enumerate ================= */
+function miniTable(a, small){
+  const n=a.length; let g="";
+  for(let i=0;i<n;i++){ const ang=-Math.PI/2+i*2*Math.PI/n; const x=52+36*Math.cos(ang), y=52+36*Math.sin(ang); const [bg,fg]=COLORS[a[i]%COLORS.length];
+    g+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="${small?9:11}" fill="${bg}"/><text y="4" font-size="${small?9:10}" font-weight="800" text-anchor="middle" fill="${fg}">${a[i]+1}</text></g>`; }
+  return `<svg viewBox="0 0 104 104" style="width:${small?52:76}px"><circle cx="52" cy="52" r="24" fill="#c98d4e"/>${g}</svg>`;
+}
+function setEnumN(n){ S.enumN=n; renderEnum(); pop(1); }
+function setEnumMode(neck){ S.necklace=neck; renderEnum(); pop(neck?4:2); }
+function renderEnum(){
+  document.getElementById("enumN").innerHTML=[3,4,5].map(n=>`<button class="btn sm ${n===S.enumN?"":"sub"}" onclick="setEnumN(${n})">${n}人</button>`).join("");
+  document.getElementById("enumModeC").className="btn sm"+(S.necklace?" sub":"");
+  document.getElementById("enumModeN").className="btn sm"+(S.necklace?"":" sub");
+  const list=arrangementsList(S.enumN, S.necklace);
+  const c=counts(S.enumN);
+  document.getElementById("enumCount").textContent= S.necklace? `${S.enumN}人の数珠順列は ${list.length} 通り（円順列 ${c.circle} 通りの半分）` : `${S.enumN}人の円順列は ${list.length} 通り`;
+  document.getElementById("enumGrid").innerHTML=list.map(it=>{
+    const seq=it.a.map(v=>v+1).join("→");
+    if(S.necklace) return `<div class="mini"><div class="pair">${miniTable(it.a,true)}<span class="eq">＝</span>${miniTable(it.mirror,true)}</div><div class="seq">${seq}</div></div>`;
+    return `<div class="mini">${miniTable(it.a,false)}<div class="seq">${seq}</div></div>`;
+  }).join("");
+  renderCond();
+}
+function renderCond(){
+  const n=S.n;
+  let h=`<p>いまの人数（<b>${n}人</b>）で計算すると：</p><ul style="margin:6px 0;padding-left:22px">
+    <li>1番と2番が<b>隣り合う</b>座り方：2人をひとかたまりと見て <span class="math">2 × (${n-2})!</span> ＝ <b>${(2*FACT[n-2]).toLocaleString()} 通り</b></li>`;
+  if(n%2===0) h+=`<li>1番と2番が<b>向かい合う</b>座り方：<span class="math">(${n-2})!</span> ＝ <b>${FACT[n-2].toLocaleString()} 通り</b></li>`;
+  if(n>=4 && n%2===0){ const m=n/2; h+=`<li>男女 ${m} 人ずつが<b>交互に</b>座る座り方：<span class="math">${m}! × (${m}-1)!</span> ＝ <b>${(FACT[m]*FACT[m-1]).toLocaleString()} 通り</b></li>`; }
+  h+=`</ul>`;
+  document.getElementById("condBox").innerHTML=h;
+}
+/* ================= quiz ================= */
+let QZ=null;
+function makeQuestions(){
+  const qs=[];
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  function choices(ans, others){ const set=[ans]; for(const o of others){ if(set.length>=3) break; if(o>0 && !set.includes(o)) set.push(o); } while(set.length<3) set.push(ans+set.length*2);
+    return set.sort(()=>Math.random()-0.5); }
+  for(let i=0;i<5;i++){
+    const kind=pick(["circle","circle","necklace","adjacent","ratio"]);
+    if(kind==="circle"){ const n=pick([4,5,6,7]); const ans=FACT[n-1];
+      qs.push({ q:`${n} 人が丸いテーブルに座る座り方は何通り？`, choices:choices(ans,[FACT[n],FACT[n-1]/2,FACT[n-2]*2]), ans, why:`円順列は (n−1)! だから (${n}−1)! ＝ ${ans.toLocaleString()} 通り。` }); }
+    else if(kind==="necklace"){ const n=pick([5,6,7]); const ans=FACT[n-1]/2;
+      qs.push({ q:`${n} 人の数珠順列（裏返しも同じと数える）は何通り？`, choices:choices(ans,[FACT[n-1],FACT[n],FACT[n-2]]), ans, why:`数珠順列は (n−1)!/2 だから (${n}−1)!÷2 ＝ ${ans.toLocaleString()} 通り。` }); }
+    else if(kind==="adjacent"){ const n=pick([5,6]); const ans=2*FACT[n-2];
+      qs.push({ q:`${n} 人が丸く座るとき、特定の2人が隣り合う座り方は何通り？`, choices:choices(ans,[FACT[n-1],FACT[n-2],2*FACT[n-1]]), ans, why:`2人をひとかたまりと見ると (${n}−2)! 通り、その中で2人の並びが2通り。2×(${n}−2)! ＝ ${ans.toLocaleString()} 通り。` }); }
+    else { const n=pick([4,5,6]); const ans=n;
+      qs.push({ q:`${n} 人の並び方で、1列の数 ÷ 円の数 はいくつになる？`, choices:choices(ans,[n-1,n+1,2]), ans, why:`n! ÷ (n−1)! ＝ n だから ${n} 倍。回転で重なる ${n} 通りが1つにまとまるためです。` }); }
+  }
+  return qs;
+}
+function startQuiz(){ QZ={ list:makeQuestions(), i:0, score:0, answered:false }; renderQuiz(); }
+function renderQuiz(){
+  const box=document.getElementById("quizBox");
+  if(QZ.i>=QZ.list.length){
+    box.innerHTML=`<h2>結果</h2><p style="font-size:22px;font-weight:900">${QZ.list.length}問中 ${QZ.score} 問 正解！</p>
+    <p>${QZ.score>=4? "円順列はバッチリです。":"「あそぶ」と「ぜんぶ数える」で、もう一度確かめてみましょう。"}</p>
+    <button class="btn" onclick="startQuiz()">もう一度</button>`;
+    if(QZ.score>=4) sndFanfare();
+    return;
+  }
+  const q=QZ.list[QZ.i];
+  box.innerHTML=`<h2>クイズ ${QZ.i+1}／${QZ.list.length}</h2><p style="font-size:19px;font-weight:700">${q.q}</p>`+
+    q.choices.map(c=>`<button class="btn sub choice" data-v="${c}" onclick="answerQuiz(this, ${c})">${c.toLocaleString()} 通り${q.choices.length&&c===q.ans&&QZ.answered?"":""}</button>`).join("")+
+    `<p id="qWhy" style="font-weight:700"></p>`+
+    (QZ.answered? `<button class="btn" onclick="nextQuiz()">次の問題へ</button>`:"");
+}
+function answerQuiz(btn, v){
+  if(QZ.answered) return; QZ.answered=true;
+  const q=QZ.list[QZ.i];
+  document.querySelectorAll("#quizBox .choice").forEach(b=>{
+    const bv=+b.dataset.v;
+    if(bv===q.ans) b.classList.add("good");
+    else if(b===btn) b.classList.add("bad");
+    b.disabled=true;
+  });
+  if(v===q.ans){ QZ.score++; sndGood(); document.getElementById("qWhy").textContent="⭕ 正解！ "+q.why; }
+  else { sndBad(); document.getElementById("qWhy").textContent="❌ 残念。 "+q.why; }
+  const nb=document.createElement("button"); nb.className="btn"; nb.textContent= QZ.i+1>=QZ.list.length? "結果を見る":"次の問題へ"; nb.onclick=nextQuiz;
+  document.getElementById("quizBox").appendChild(nb);
+}
+function nextQuiz(){ QZ.i++; QZ.answered=false; renderQuiz(); }
+/* ================= boot ================= */
+resetOrder();
+renderTitleArt();
+renderAll();
+</script>
+</body>
+</html>
